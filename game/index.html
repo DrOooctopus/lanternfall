@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lanternfall — a card duel against the Storm Warden</title>
+<style>
+:root{--ink:#f4ead2;--muted:#b9c4d6;--gold:#f2c14e;--teal:#37c8b4;--coral:#ff7a66;--panel:rgba(10,22,40,.82);--line:rgba(244,234,210,.22)}
+*{box-sizing:border-box}body{margin:0;font-family:Georgia,'Times New Roman',serif;color:var(--ink);background:radial-gradient(1100px 600px at 50% -10%,#2b5d7d 0,#12314e 42%,#071426 78%);min-height:100vh;overflow-x:hidden}
+body:before{content:"";position:fixed;inset:0;background:radial-gradient(2px 2px at 12% 22%,#fff9,transparent),radial-gradient(2px 2px at 82% 14%,#fff8,transparent),radial-gradient(1px 1px at 64% 34%,#fff7,transparent),radial-gradient(2px 2px at 34% 10%,#fff6,transparent),linear-gradient(transparent 62%,rgba(55,200,180,.14));pointer-events:none}
+#app{max-width:1240px;margin:0 auto;padding:14px 18px 20px;position:relative}
+header{display:flex;align-items:center;gap:16px;justify-content:space-between}
+h1{margin:0;font-size:34px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);text-shadow:0 2px 18px #f2c14e55}
+.sub{color:var(--muted);font-style:italic;margin-top:2px}
+.controls{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:#162c47;color:var(--ink);border-radius:999px;padding:8px 14px}
+button:hover{border-color:var(--gold);transform:translateY(-1px)}
+button.primary{background:linear-gradient(180deg,#ffd873,#e9a93b);color:#2a1a05;font-weight:bold;border-color:#ffe6a3}
+button:disabled{opacity:.45;cursor:not-allowed;transform:none}
+select{font:inherit;background:#162c47;color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:8px 10px}
+.hud{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;margin:12px 0;align-items:stretch}
+.fighter{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:12px 16px;backdrop-filter:blur(6px)}
+.fighter.enemy{border-color:#ff7a6655}.fighter.you{border-color:#37c8b455;text-align:right}
+.name{font-size:20px;letter-spacing:.06em}.intent{color:#ffb4a6;font-style:italic;min-height:22px}
+.bar{height:12px;background:#0a1626;border-radius:999px;overflow:hidden;margin:8px 0;border:1px solid #ffffff22}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#ff7a66,#f2c14e);transition:width .5s}
+.you .bar i{background:linear-gradient(90deg,#37c8b4,#a7e8a0)}
+.stats{color:var(--muted);font-size:15px}.stats b{color:var(--ink)}
+.center{text-align:center;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:10px 18px;min-width:210px}
+.center .turn{font-size:22px;color:var(--gold)} .oil{font-size:20px;letter-spacing:3px;color:var(--gold)}
+.lanes{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:6px 0}
+.lane{background:linear-gradient(180deg,rgba(255,122,102,.10),rgba(10,22,40,.75) 46%,rgba(55,200,180,.12));border:1px solid var(--line);border-radius:20px;padding:12px;min-height:300px;position:relative}
+.lane.targetable{outline:2px dashed var(--gold);outline-offset:-6px;cursor:pointer}
+.lane h3{margin:0 0 8px;text-align:center;letter-spacing:.18em;text-transform:uppercase;font-size:14px;color:var(--muted)}
+.slot{height:112px;border:1px dashed #ffffff2b;border-radius:14px;display:flex;align-items:center;justify-content:center;color:#8fa3bd;font-style:italic;margin:8px 0}
+.unit{width:100%;height:112px;border-radius:14px;padding:10px 12px;position:relative;border:1px solid #ffffff33;box-shadow:0 10px 24px #0008}
+.unit.foe{background:linear-gradient(160deg,#5b2333,#2a1226)} .unit.friend{background:linear-gradient(160deg,#14524e,#0d2c3d)}
+.unit .art{font-size:34px;float:right;filter:drop-shadow(0 4px 8px #0009)}
+.unit .uname{font-size:19px;font-weight:bold;padding-right:48px}
+.unit .utext{color:#e8dfc8;font-size:14px;margin-top:4px;min-height:34px}
+.badges{display:flex;gap:6px;margin-top:6px}.badge{background:#0008;border:1px solid #ffffff33;border-radius:999px;padding:2px 9px;font-size:14px}
+.badge.atk{color:#ffd873}.badge.hp{color:#ffb4a6}.badge.guard{color:#9be8ff}
+.vs{text-align:center;color:var(--gold);letter-spacing:.3em;font-size:13px}
+#log{min-height:30px;text-align:center;font-size:18px;color:#ffe9b0;margin:8px 0}
+.hand{display:flex;gap:12px;justify-content:center;align-items:flex-end;min-height:238px;padding:4px 0 2px;flex-wrap:wrap}
+.card{width:158px;height:224px;border-radius:16px;padding:10px;position:relative;cursor:pointer;border:2px solid #d8c690;background:linear-gradient(170deg,#fff6dc,#e8d5a8 58%,#cdb37e);color:#2b2110;box-shadow:0 14px 28px #0009;transition:transform .18s,box-shadow .18s;text-align:left}
+.card:hover{transform:translateY(-14px) rotate(-1deg)}
+.card.selected{transform:translateY(-22px);border-color:var(--teal);box-shadow:0 0 0 3px #37c8b488,0 22px 34px #000a}
+.card.unaffordable{filter:grayscale(.55) brightness(.78)}
+.card .cost{position:absolute;top:-10px;left:-10px;width:38px;height:38px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe9a8,#e9a93b);border:2px solid #fff3c4;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:bold;color:#4a2c05;box-shadow:0 6px 14px #0008}
+.card .cname{font-weight:bold;font-size:17px;line-height:1.15;min-height:40px;padding-left:22px}
+.card .cart{height:74px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:46px;margin:4px 0;border:1px solid #0003}
+.card .ctype{text-align:center;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:#6b5426}
+.card .ctext{font-size:13px;line-height:1.28;margin-top:5px;padding-bottom:20px}
+.card .cstats{position:absolute;bottom:8px;left:10px;right:10px;display:flex;justify-content:space-between;font-weight:bold;font-size:18px}
+.card .key{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);font-size:11px;color:#7a6535;border:1px solid #7a653566;border-radius:4px;padding:0 5px}
+footer{display:flex;justify-content:space-between;gap:12px;color:var(--muted);font-size:14px;flex-wrap:wrap}
+.overlay{position:fixed;inset:0;background:#040b16cc;display:none;align-items:center;justify-content:center;z-index:20;padding:20px}
+.overlay.open{display:flex}
+.sheet{max-width:680px;max-height:88vh;overflow:auto;background:linear-gradient(170deg,#fff6dc,#e9d8ae);color:#2b2110;border-radius:22px;padding:28px 34px;box-shadow:0 30px 80px #000}
+.sheet h2{margin:0 0 10px;font-size:30px}.sheet li{margin:7px 0;line-height:1.45}
+.sheet button{background:#2b2110;color:#fff6dc}
+.flash{animation:flash .55s}@keyframes flash{0%{filter:brightness(2.2)}100%{filter:none}}
+.shake{animation:shake .4s}@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.float{position:absolute;font-size:26px;font-weight:bold;color:#ffb4a6;animation:rise 1s forwards;pointer-events:none;z-index:5}
+@keyframes rise{to{transform:translateY(-54px);opacity:0}}
+@media(max-width:820px){.hud{grid-template-columns:1fr}.lanes{grid-template-columns:1fr}.card{width:138px;height:206px}h1{font-size:26px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+body.reduced *{animation:none!important;transition:none!important}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+<div><h1>Lanternfall</h1><div class="sub">Keep three harbour lanterns lit. Outwit the Storm Warden, card by card.</div></div>
+<div class="controls">
+<label>Difficulty <select id="difficulty"><option value="calm">Calm Tide</option><option value="storm" selected>Storm</option><option value="tempest">Tempest</option></select></label>
+<button id="newGame" class="primary">New duel</button>
+<button id="rulesBtn">Rules (R)</button>
+<button id="soundBtn">Sound on (M)</button>
+<button id="motionBtn">Reduced motion</button>
+</div>
+</header>
+<section class="hud">
+<div class="fighter enemy"><div class="name">🌩 The Storm Warden</div><div class="bar"><i id="enemyBar"></i></div><div class="stats" id="enemyStats"></div><div class="intent" id="intent"></div></div>
+<div class="center"><div class="turn" id="turnLabel">Turn 1</div><div class="oil" id="oil"></div><div class="stats" id="scoreLabel"></div>
+<div style="margin-top:8px;display:flex;gap:6px;justify-content:center"><button id="undoBtn">Undo (U)</button><button id="hintBtn">Hint (H)</button><button id="endBtn" class="primary">End turn (E)</button></div></div>
+<div class="fighter you"><div class="name">You, Keeper of Lanterns 🪔</div><div class="bar"><i id="youBar"></i></div><div class="stats" id="youStats"></div><div class="intent" style="color:#9be8d8" id="deckLabel"></div></div>
+</section>
+<section class="lanes" id="lanes"></section>
+<div id="log" role="status" aria-live="polite"></div>
+<section class="hand" id="hand" aria-label="Your hand"></section>
+<footer><span>Keys: 1–7 select a card · ← → choose a lane · Enter play · E end turn · U undo · H hint</span><span id="bestLabel"></span></footer>
+</div>
+<div class="overlay" id="overlay"><div class="sheet" id="sheet"></div></div>
+<script src="src/game.js"></script>
+</body>
+</html>
